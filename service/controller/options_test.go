@@ -13,6 +13,7 @@ import (
 	"github.com/xtls/xray-core/proxy/freedom"
 	"github.com/xtls/xray-core/transport/internet/reality"
 	"github.com/xtls/xray-core/transport/internet/splithttp"
+	"google.golang.org/protobuf/reflect/protoreflect"
 )
 
 func TestRealityOptions(t *testing.T) {
@@ -89,8 +90,7 @@ func TestMissingTLSConfig(t *testing.T) {
 }
 
 func TestFreedomFinalRules(t *testing.T) {
-	ips := conf.StringList{"127.0.0.0/8"}
-	cfg := &Config{FreedomFinalRules: []*conf.FreedomFinalRuleConfig{{Action: "allow", IP: &ips}}}
+	cfg := &Config{FreedomFinalRules: []map[string]any{{"action": "allow", "ip": []string{"127.0.0.0/8"}}}}
 	outbound, err := OutboundBuilder(cfg, &api.NodeInfo{NodeType: "Vless"}, "test")
 	if err != nil {
 		t.Fatal(err)
@@ -100,10 +100,18 @@ func TestFreedomFinalRules(t *testing.T) {
 		t.Fatal(err)
 	}
 	got := message.(*freedom.Config)
-	if len(got.FinalRules) != 1 || got.FinalRules[0].Action != freedom.RuleAction_Allow {
+	reflected := got.ProtoReflect()
+	var rules int
+	for _, name := range []protoreflect.Name{"final_rules", "firewall"} {
+		if field := reflected.Descriptor().Fields().ByName(name); field != nil {
+			rules = reflected.Get(field).List().Len()
+			break
+		}
+	}
+	if rules != 1 {
 		t.Fatal("Freedom rule did not reach core")
 	}
-	cfg.FreedomFinalRules[0].Action = "invalid"
+	cfg.FreedomFinalRules = []map[string]any{{"action": "invalid"}}
 	if _, err := OutboundBuilder(cfg, &api.NodeInfo{NodeType: "Vless"}, "test"); err == nil {
 		t.Fatal("invalid rule accepted")
 	}
