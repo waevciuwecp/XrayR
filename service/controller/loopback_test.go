@@ -202,7 +202,16 @@ func TestVlessLoopback(t *testing.T) {
 					stream["realitySettings"].(map[string]any)["mldsa65Verify"] = base64.RawURLEncoding.EncodeToString(postQuantum.PublicKey().Bytes())
 				}
 			}
-			outbound := map[string]any{"protocol": "vless", "settings": map[string]any{"vnext": []any{map[string]any{"address": "127.0.0.1", "port": port, "users": []any{map[string]any{"id": id, "encryption": encryption, "flow": flow}}}}}, "streamSettings": stream}
+			// Keep both VLESS outbound schemas for the locked release and current Xray-core main.
+			outboundSettings := map[string]any{
+				"address":    "127.0.0.1",
+				"port":       port,
+				"id":         id,
+				"encryption": encryption,
+				"flow":       flow,
+				"vnext":      []any{map[string]any{"address": "127.0.0.1", "port": port, "users": []any{map[string]any{"id": id, "encryption": encryption, "flow": flow}}}},
+			}
+			outbound := map[string]any{"protocol": "vless", "settings": outboundSettings, "streamSettings": stream}
 			clientRaw, err := json.Marshal(map[string]any{"log": map[string]any{"loglevel": "none"}, "outbounds": []any{outbound}})
 			if err != nil {
 				t.Fatal(err)

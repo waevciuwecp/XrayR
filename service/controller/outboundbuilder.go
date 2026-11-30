@@ -47,7 +47,6 @@ func OutboundBuilder(config *Config, nodeInfo *api.NodeInfo, tag string) (*core.
 	}
 	proxySetting := &conf.FreedomConfig{
 		DomainStrategy: domainStrategy,
-		FinalRules:     config.FreedomFinalRules,
 	}
 	// TCP Fragment for anti-censorship
 	if config.FragmentPackets != "" {
@@ -96,6 +95,22 @@ func OutboundBuilder(config *Config, nodeInfo *api.NodeInfo, tag string) (*core.
 	setting, err := json.Marshal(proxySetting)
 	if err != nil {
 		return nil, fmt.Errorf("marshal proxy %s config failed: %s", nodeInfo.NodeType, err)
+	}
+	if config.FreedomFinalRules != nil {
+		var settings map[string]json.RawMessage
+		if err := json.Unmarshal(setting, &settings); err != nil {
+			return nil, fmt.Errorf("decode freedom config failed: %s", err)
+		}
+		rules, err := json.Marshal(config.FreedomFinalRules)
+		if err != nil {
+			return nil, fmt.Errorf("marshal freedom rules failed: %s", err)
+		}
+		// Xray-core main still accepts this field, while v26.11.9 predates "firewall".
+		settings["finalRules"] = rules
+		setting, err = json.Marshal(settings)
+		if err != nil {
+			return nil, fmt.Errorf("marshal freedom settings failed: %s", err)
+		}
 	}
 	outboundDetourConfig.Settings = &setting
 	return outboundDetourConfig.Build()

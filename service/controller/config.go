@@ -80,7 +80,8 @@ type Config struct {
 	MuxXudpConcurrency int16  `mapstructure:"MuxXudpConcurrency"`
 	MuxXudpProxyUDP443 string `mapstructure:"MuxXudpProxyUDP443"`
 
-	FreedomFinalRules []*conf.FreedomFinalRuleConfig `mapstructure:"FreedomFinalRules"`
+	// Keep rules untyped so they can be forwarded across Xray-core schema revisions.
+	FreedomFinalRules any `mapstructure:"FreedomFinalRules"`
 
 	// Freedom Fragment (TCP fragmentation for anti-censorship)
 	FragmentPackets  string      `mapstructure:"FragmentPackets"`
